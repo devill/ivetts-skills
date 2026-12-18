@@ -39,7 +39,7 @@ async function listCameras(): Promise<CameraAnswer> {
 
 async function run(args: string[]): Promise<CameraAnswer> {
   const parsed = parseCameraArgs(args);
-  if (!parsed.ok) return { exitCode: 2, text: USAGE };
+  if (!parsed.ok) return { exitCode: 2, text: [parsed.error, USAGE].filter(Boolean).join("\n") };
   if (parsed.command === "list") return listCameras();
   return cameraAnswer(await photoThroughApp(cameraRequest(parsed, process.env, process.cwd())));
 }

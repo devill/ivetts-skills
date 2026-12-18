@@ -1,11 +1,29 @@
 import assert from "node:assert/strict";
+import { mkdtemp, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { it } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import { captureCommand, runCommand } from "./run-command.ts";
 
 const env = process.env;
 
 function run(argv: string[], timeoutMs = 5000) {
   return runCommand({ argv, env, timeoutMs });
+}
+
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== "ESRCH";
+  }
+}
+
+async function isGoneSoon(pid: number): Promise<boolean> {
+  for (let tries = 0; tries < 20 && isRunning(pid); tries++) await sleep(50);
+  return !isRunning(pid);
 }
 
 it("gives the stdout of a command that succeeds", async () => {
@@ -34,9 +52,10 @@ it("reports a command that does not exist", async () => {
 });
 
 it("stops a command that runs too long, with its children", async () => {
-  const started = Date.now();
-  assert.deepEqual(await run(["sh", "-c", "sleep 30 & wait"], 100), { ok: false, error: "timed out" });
-  assert.ok(Date.now() - started < 5000);
+  const pidFile = join(await mkdtemp(join(tmpdir(), "run-command-")), "grandchild.pid");
+  const outcome = await run(["sh", "-c", `sleep 30 & echo $! > '${pidFile}'; wait`], 300);
+  assert.deepEqual(outcome, { ok: false, error: "timed out" });
+  assert.equal(await isGoneSoon(Number(await readFile(pidFile, "utf8"))), true);
 });
 
 it("captures stdout and stderr of a command that fails", async () => {

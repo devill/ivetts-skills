@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { videoDeviceNames } from "./video-devices.ts";
+import { cameraNameError, videoDeviceNames } from "./video-devices.ts";
 
 const PREFIX = "[AVFoundation indev @ 0x11ce060e0]";
 const FFMPEG_OUTPUT = [
@@ -15,13 +15,12 @@ const FFMPEG_OUTPUT = [
   `: Input/output error`,
 ].join("\n");
 
-it("lists the video devices, and no audio device", () => {
+it("lists the cameras, and no screen or audio device", () => {
   assert.deepEqual(videoDeviceNames(FFMPEG_OUTPUT), [
     "FaceTime HD Camera",
     "OBS Virtual Camera",
     "Example iPhone Camera",
     "Example iPhone Desk View Camera",
-    "Capture screen 0",
   ]);
 });
 
@@ -41,3 +40,13 @@ it("lists the video devices when no audio heading follows", () => {
 it("lists none when the output has no device list", () => {
   assert.deepEqual(videoDeviceNames("ffmpeg: command not found\n"), []);
 });
+
+it("accepts a camera name", () => {
+  assert.equal(cameraNameError("FaceTime HD Camera"), undefined);
+});
+
+for (const [name, error] of [["Desk\nCamera", /line break/], ["Desk\rCamera", /line break/], ["Capture screen 0", /screen, not a camera/]] as const) {
+  it(`refuses the camera name ${JSON.stringify(name)}`, () => {
+    assert.match(cameraNameError(name) ?? "", error);
+  });
+}

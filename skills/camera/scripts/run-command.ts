@@ -1,6 +1,6 @@
 import { type ChildProcess, spawn } from "node:child_process";
 
-export type CommandRun = { argv: string[]; env: NodeJS.ProcessEnv; timeoutMs: number };
+type CommandRun = { argv: string[]; env: NodeJS.ProcessEnv; timeoutMs: number };
 export type CommandOutcome = { ok: true; stdout: string } | { ok: false; error: string };
 export type CommandOutput = { exited: true; code: number | null; stdout: string; stderr: string } | { exited: false; error: string };
 

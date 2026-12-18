@@ -26,6 +26,14 @@ for (const args of [[], ["video"], ["photo", "--zoom", "2"], ["photo", "--token"
   });
 }
 
+for (const [name, error] of [["Desk\nCamera", "line break"], ["Desk\rCamera", "line break"], ["Capture screen 0", "screen"]]) {
+  it(`refuses the camera name ${JSON.stringify(name)} with a clear error`, () => {
+    const parsed = parseCameraArgs(["photo", "--camera", name]);
+    assert.equal(parsed.ok, false);
+    assert.match("error" in parsed ? parsed.error : "", new RegExp(error));
+  });
+}
+
 it("asks for the first camera when nothing chooses one", () => {
   assert.deepEqual(cameraRequest({ token: "t1" }, {}, FOLDER), { camera: DEFAULT_CAMERA, token: "t1", folder: FOLDER });
   assert.equal(DEFAULT_CAMERA, "0");

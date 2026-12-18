@@ -56,3 +56,12 @@ it("reports a dialog that failed as a failure, not as a refusal", async () => {
 it("names the photo after the time it is taken, in the photo folder, with no colons", () => {
   assert.equal(photoPathAt(FOLDER, NOW), PHOTO_PATH);
 });
+
+for (const camera of ["Desk\nCamera", "Desk\rCamera", "Capture screen 1"]) {
+  it(`refuses the camera ${JSON.stringify(camera)} from the request file without asking`, async () => {
+    const work = cameraWork({ granted: NOW + 1 });
+    const result = await answerCameraRequest({ ...REQUEST, camera, token: "granted" }, work);
+    assert.equal(result.ok, false);
+    assert.equal(work.askHuman.mock.callCount(), 0);
+  });
+}

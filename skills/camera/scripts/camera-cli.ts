@@ -2,12 +2,13 @@ import { parseArgs } from "node:util";
 import type { CameraRequest } from "./camera-request.ts";
 import type { CameraResult } from "./photo-check.ts";
 import { type CommandOutput, lastLine } from "./run-command.ts";
-import { videoDeviceNames } from "./video-devices.ts";
+import { cameraNameError, videoDeviceNames } from "./video-devices.ts";
 
 export const USAGE = `Usage: camera list
        camera photo [--camera NAME] [--token TOKEN]
 list: prints the names of the Mac's cameras.
 photo: takes one photo after the user allows the camera in a macOS dialog, and prints the JPEG's path.
+Without --camera it uses $AGENT_CAMERA, or else the first camera.
 Pass the token from the previous answer to skip the dialog until it expires.`;
 export const DEFAULT_CAMERA = "0";
 const CAMERA_SETTING = "AGENT_CAMERA";
@@ -15,8 +16,8 @@ const HOME_SETTING = "AGENT_CAMERA_HOME";
 
 type Env = Record<string, string | undefined>;
 type Choices = { camera?: string; token?: string };
-export type CameraArgs = { ok: true; command: "list" } | ({ ok: true; command: "photo" } & Choices) | { ok: false };
-export type AppLaunch = { appPath: string; nodePath: string; env: Env; requestFile: string; resultFile: string };
+type CameraArgs = { ok: true; command: "list" } | ({ ok: true; command: "photo" } & Choices) | { ok: false; error?: string };
+type AppLaunch = { appPath: string; nodePath: string; env: Env; requestFile: string; resultFile: string };
 export type CameraAnswer = { exitCode: number; text: string };
 
 const OPTIONS = { camera: { type: "string" }, token: { type: "string" } } as const;
@@ -55,9 +56,14 @@ export function listAnswer(output: CommandOutput): CameraAnswer {
 
 function commandFrom(positionals: string[], choices: Choices): CameraArgs {
   if (positionals.length !== 1) return { ok: false };
-  if (positionals[0] === "photo") return { ok: true, command: "photo", camera: choices.camera, token: choices.token };
+  if (positionals[0] === "photo") return photoCommand(choices);
   const hasChoices = choices.camera !== undefined || choices.token !== undefined;
   return positionals[0] === "list" && !hasChoices ? { ok: true, command: "list" } : { ok: false };
+}
+
+function photoCommand({ camera, token }: Choices): CameraArgs {
+  const error = camera === undefined ? undefined : cameraNameError(camera);
+  return error ? { ok: false, error } : { ok: true, command: "photo", camera, token };
 }
 
 function chosenCamera(requested: string | undefined, env: Env): string {

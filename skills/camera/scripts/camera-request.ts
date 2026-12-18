@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import type { DialogAnswer } from "./permission-dialog.ts";
+import { cameraNameError } from "./video-devices.ts";
 
 export const GRANT_MS = 60 * 60 * 1000;
 export const NOT_ALLOWED = "The user did not allow the camera.";
@@ -21,6 +22,8 @@ export type CameraWork = {
 type Refusal = { error: string };
 
 export async function answerCameraRequest(request: CameraRequest, work: CameraWork): Promise<Permit> {
+  const nameError = cameraNameError(request.camera);
+  if (nameError) return { ok: false, error: nameError };
   const grant = (await grantedBefore(request.token, work)) ?? (await askForGrant(request.folder, work));
   if ("error" in grant) return { ok: false, error: grant.error };
   return { ok: true, camera: request.camera, photoPath: photoPathAt(work.cameraFolder, work.now()), ...grant };

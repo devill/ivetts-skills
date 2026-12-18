@@ -161,6 +161,8 @@ the page you are taking notes on. It takes one photo with the Mac's camera and r
 - **You approve it one hour at a time.** A macOS dialog asks before the first photo; the agent
   then passes a token to skip the dialog until the hour is up.
 - A Continuity Camera Desk View gives a top-down view of the table.
+- Photos stay in `~/.agent-camera/photos` (never deleted); grants are in `~/.agent-camera/grants.json`.
+- Settings: `AGENT_CAMERA` names the camera (default: the first camera); `AGENT_CAMERA_HOME` moves `~/.agent-camera`.
 
 Requires macOS, `ffmpeg` and Node 22.18+. The first photo makes macOS ask for camera access
 for "Agent Camera".

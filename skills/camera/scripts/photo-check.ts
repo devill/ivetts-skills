@@ -4,7 +4,7 @@ import { lastLine } from "./run-command.ts";
 
 const NO_ANSWER = "the camera did not answer. If macOS asks for camera access for Agent Camera, allow it, then try again.";
 
-export type PhotoCheck = { taken: boolean; ffmpegErrors: string };
+type PhotoCheck = { taken: boolean; ffmpegErrors: string };
 type Failure = { ok: false; error: string };
 export type CameraResult = ({ ok: true; photoPath: string } & Grant) | (Failure & Grant) | Failure;
 
