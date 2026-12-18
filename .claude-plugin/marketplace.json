@@ -70,6 +70,28 @@
         "name": "Ivett Ördög",
         "url": "https://github.com/devill"
       }
+    },
+    {
+      "name": "camera",
+      "displayName": "Camera",
+      "description": "Lets an agent take a photo with the Mac's camera — the table, the board or the whiteboard — after you allow it, one hour at a time.",
+      "source": "./",
+      "skills": [
+        "./skills/camera"
+      ],
+      "strict": false,
+      "category": "productivity",
+      "tags": [
+        "camera",
+        "macos",
+        "photo",
+        "meetings",
+        "board-games"
+      ],
+      "author": {
+        "name": "Ivett Ördög",
+        "url": "https://github.com/devill"
+      }
     }
   ]
 }

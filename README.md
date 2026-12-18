@@ -146,6 +146,25 @@ The generated skill reviews in three passes: once with no project context, once 
 principles loaded, and once attacking its own findings — so what the project adds is visible in
 every review instead of buried among findings anyone would have made.
 
+---
+
+## camera
+
+```
+/plugin install camera@ivetts-skills
+```
+
+Lets an agent see what you see: the table during a board game, the whiteboard in a meeting,
+the page you are taking notes on. It takes one photo with the Mac's camera and reads it.
+
+- `camera list` names the cameras. `camera photo [--camera NAME]` takes the photo.
+- **You approve it one hour at a time.** A macOS dialog asks before the first photo; the agent
+  then passes a token to skip the dialog until the hour is up.
+- A Continuity Camera Desk View gives a top-down view of the table.
+
+Requires macOS, `ffmpeg` and Node 22.18+. The first photo makes macOS ask for camera access
+for "Agent Camera".
+
 ## Licence
 
 MIT — see [LICENCE.md](LICENCE.md).
