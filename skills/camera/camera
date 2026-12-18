@@ -1,0 +1,3 @@
+#!/bin/zsh
+# ${0:A} resolves symlinks, so a symlinked skill folder still finds its scripts.
+exec node --disable-warning=ExperimentalWarning "${0:A:h}/scripts/camera.ts" "$@"

@@ -1,0 +1,16 @@
+#!/bin/zsh
+# The app's executable. camera.ts opens the app with AGENT_CAMERA_NODE set and the request and result files as arguments.
+# Node decides the permission; zsh runs ffmpeg itself, because a child that Node spawns loses the app's camera permission.
+permit=$("$AGENT_CAMERA_NODE" --disable-warning=ExperimentalWarning "${0:A:h:h:h:h}/scripts/camera-app.ts" permit "$@") || exit 1
+lines=("${(@f)permit}")
+camera=$lines[1]
+photo=$lines[2]
+
+ffmpeg -hide_banner -loglevel error -f avfoundation -framerate 30 -i "$camera" \
+  -vf 'select=gte(n\,30)' -frames:v 1 -y "$photo" </dev/null 2>"$photo.err" &
+capture=$!
+{ sleep 15; kill -KILL $capture } 2>/dev/null &
+watchdog=$!
+wait $capture
+kill $watchdog 2>/dev/null
+exit 0
