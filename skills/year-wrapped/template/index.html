@@ -1,0 +1,273 @@
+<!doctype html>
+<!--
+  Year Wrapped template. One <section> per slide; keep one .wrap per section.
+  Rules:
+  - Reference every image, video and audio file statically in HTML attributes (src=…).
+    Never build asset paths in JavaScript: copies of the page (a zip, a feed, a bundler) lose them.
+  - No vh lengths inside a slide. fitSlides() shrinks each .wrap with CSS `scale`; vh sizes do not
+    scale and break the fit. Use px, %, clamp(px, vw, px).
+  - Music: one <audio id="t-KEY" data-title="…"> per track at the bottom. A section with
+    data-track="KEY" starts that track; later sections keep it until another data-track.
+    Slides before the first data-track use the first <audio>.
+  - ?video (index.html?video) is the portrait video mode the renderer screenshots at 540×675.
+    Put portrait tweaks under .video-mode.
+  - Video clips render as object-fit: cover. object-position chooses the visible part, in the page and in the MP4.
+  - Run fit-check.ts after every edit. Every number on a slide comes from the gathered data.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YOUR NAME's YEAR Wrapped</title>
+<style>
+  :root { --ink:#fff; --pink:#ff2fb3; --orange:#ff8a1f; --green:#39ff9c; --deep:#1b0838; }
+  * { box-sizing:border-box; margin:0; }
+  html { scroll-snap-type:y mandatory; scroll-behavior:smooth; }
+  body { font-family:"Avenir Next","Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--deep); }
+  section { height:100vh; scroll-snap-align:start; display:flex; align-items:center; justify-content:center;
+            padding:6vh 6vw; position:relative; overflow:hidden; }
+  .wrap { max-width:1100px; width:100%; display:grid; gap:4vw; grid-template-columns:1fr 1fr; align-items:center; }
+  .solo { grid-template-columns:1fr; text-align:center; }
+  h1 { font-size:clamp(48px,9vw,128px); line-height:.9; font-weight:900; letter-spacing:-.04em; }
+  h2 { font-size:clamp(34px,5.5vw,76px); line-height:.95; font-weight:900; letter-spacing:-.03em; margin-bottom:.4em; }
+  .kicker { text-transform:uppercase; letter-spacing:.25em; font-weight:700; font-size:14px; opacity:.8; margin-bottom:1em; }
+  .big { font-size:clamp(64px,13vw,180px); font-weight:900; line-height:.85; letter-spacing:-.05em; }
+  .sub { font-size:clamp(18px,2vw,24px); line-height:1.35; opacity:.92; margin-top:.6em; }
+  .art { width:100%; max-height:720px; object-fit:cover; border-radius:28px; box-shadow:0 30px 80px rgba(0,0,0,.45); }
+  .g1 { background:linear-gradient(160deg,#2a0a5e,#7a0f8f 55%,#ff2fb3); }
+  .g2 { background:linear-gradient(160deg,#ff8a1f,#ff2fb3); }
+  .g3 { background:linear-gradient(160deg,#04382a,#0b7a55 60%,#39ff9c); }
+  .g4 { background:linear-gradient(160deg,#120424,#3a0f6e); }
+  .g5 { background:linear-gradient(160deg,#0d2a6b,#3b7dd8 60%,#c9e6ff); }
+  .g6 { background:linear-gradient(160deg,#4a0d2e,#c2185b 60%,#ff8a1f); }
+  .stats { display:grid; grid-template-columns:repeat(2,1fr); gap:18px; margin-top:1.2em; }
+  .stat { background:rgba(255,255,255,.12); border-radius:18px; padding:16px 18px; backdrop-filter:blur(6px); }
+  .stat b { display:block; font-size:clamp(30px,3.6vw,48px); font-weight:900; letter-spacing:-.03em; }
+  .stat span { font-size:15px; opacity:.85; }
+  .bars { display:flex; align-items:flex-end; gap:6px; height:260px; margin-top:1.4em; margin-bottom:28px; }
+  .bars div { flex:1; background:var(--green); border-radius:8px 8px 0 0; position:relative; min-height:4px; }
+  .bars div.hot { background:var(--pink); }
+  .bars div::after { content:attr(data-l); position:absolute; bottom:-24px; left:50%; transform:translateX(-50%); font-size:12px; opacity:.8; }
+  .bars div::before { content:attr(data-v); position:absolute; top:-20px; left:50%; transform:translateX(-50%);
+                      font-size:11px; font-weight:700; opacity:.9; white-space:nowrap; }
+  .list { list-style:none; padding:0; font-size:clamp(17px,1.8vw,22px); line-height:1.5; }
+  .list li { padding:8px 0; border-bottom:1px solid rgba(255,255,255,.18); }
+  .list li b { color:#ffe14d; }
+  .photos { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .photos figure { margin:0; }
+  .photos img, .photos video { display:block; width:100%; height:300px; object-fit:cover; border-radius:18px; box-shadow:0 14px 40px rgba(0,0,0,.4); }
+  figcaption { font-size:14px; margin-top:6px; opacity:.9; }
+  .reel { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:1.2em; }
+  .reel video { width:100%; height:380px; object-fit:cover; border-radius:18px; box-shadow:0 14px 40px rgba(0,0,0,.4); }
+  .shots { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:1em; }
+  .shots figure { margin:0; }
+  .shots img { width:100%; height:170px; object-fit:cover; object-position:top; border-radius:14px; box-shadow:0 12px 32px rgba(0,0,0,.4); }
+  .quotes { display:grid; gap:12px; margin-top:1em; }
+  .quotes p { background:rgba(255,255,255,.12); border-radius:16px; padding:14px 18px; font-size:clamp(17px,1.8vw,22px); font-weight:700; font-style:italic; }
+  .footnote { font-size:13px; opacity:.65; margin-top:2em; }
+  #sound { position:fixed; right:22px; top:22px; z-index:10; border:0; border-radius:999px; padding:14px 22px;
+           font:800 16px "Avenir Next",Arial,sans-serif; background:#fff; color:#2a0a5e; cursor:pointer; box-shadow:0 10px 30px rgba(0,0,0,.4); }
+  #sound.big { font-size:20px; padding:16px 28px; animation:pulse 1.6s infinite; }
+  @keyframes pulse { 50% { box-shadow:0 0 0 14px rgba(255,255,255,.15), 0 10px 30px rgba(0,0,0,.4); } }
+  #nowplaying { position:fixed; left:22px; bottom:26px; z-index:10; font-size:13px; opacity:.75; }
+  .video-mode #sound, .video-mode #nowplaying, .video-mode .hint { display:none; }
+  .video-mode { scroll-behavior:auto; scroll-snap-type:none; }
+  .video-mode .reel { grid-template-columns:1fr; }
+  .video-mode .reel video { height:130px; }
+  .video-mode .art { max-height:300px; width:auto; max-width:100%; margin:0 auto; display:block; }
+  .video-mode .photos { grid-template-columns:repeat(3,1fr); }
+  .video-mode .photos img, .video-mode .photos video { height:170px; }
+  .video-mode .shots { grid-template-columns:repeat(3,1fr); }
+  .video-mode .shots img { height:120px; }
+  .video-mode .wrap > .reveal:not(.art) { text-align:center; }
+  @media (max-width:800px) { .wrap { grid-template-columns:1fr; } .photos { grid-template-columns:1fr 1fr; } }
+  .reveal { opacity:0; translate:0 40px; transition:opacity .8s, translate .8s cubic-bezier(.2,.8,.2,1); }
+  .in .reveal { opacity:1; translate:none; }
+</style>
+</head>
+<body>
+
+<section class="g1" data-track="track-1">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">Your year, wrapped</div>
+      <h1>YOUR NAME's<br>YEAR</h1>
+      <p class="sub">ONE LINE THAT SUMS UP THE YEAR. <span class="hint">Scroll ↓</span></p>
+    </div>
+    <img class="art reveal" src="assets/cover.png" alt="DESCRIBE THE COVER ART">
+  </div>
+</section>
+
+<section class="g2">
+  <div class="wrap solo reveal">
+    <div class="kicker">BIG NUMBER KICKER</div>
+    <div class="big">0,000</div>
+    <h2>THINGS</h2>
+    <p class="sub">CONTEXT FOR THE NUMBER, e.g. "on <b>000 of 365 days</b>".</p>
+  </div>
+</section>
+
+<section class="g4">
+  <div class="wrap solo reveal">
+    <div class="kicker">Your year, month by month</div>
+    <h2>HEADLINE ABOUT THE TREND</h2>
+    <!-- height = value / largest value × 100%. data-v is the label above the bar. Mark the peak with class="hot". -->
+    <div class="bars">
+      <div style="height:10%" data-l="Jan" data-v="0"></div>
+      <div style="height:20%" data-l="Feb" data-v="0"></div>
+      <div style="height:30%" data-l="Mar" data-v="0"></div>
+      <div style="height:40%" data-l="Apr" data-v="0"></div>
+      <div style="height:50%" data-l="May" data-v="0"></div>
+      <div style="height:60%" data-l="Jun" data-v="0"></div>
+      <div style="height:70%" data-l="Jul" data-v="0"></div>
+      <div style="height:80%" data-l="Aug" data-v="0"></div>
+      <div style="height:90%" data-l="Sep" data-v="0"></div>
+      <div style="height:60%" data-l="Oct" data-v="0"></div>
+      <div style="height:40%" data-l="Nov" data-v="0"></div>
+      <div class="hot" style="height:100%" data-l="Dec" data-v="0"></div>
+    </div>
+    <p class="sub" style="margin-top:2.2em">ONE SENTENCE ABOUT THE PEAK.</p>
+  </div>
+</section>
+
+<section class="g3" data-track="track-2">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">Born this year</div>
+      <h2>0 NEW PROJECTS</h2>
+      <ul class="list">
+        <li><b>Jan</b> · PROJECT — WHAT IT IS</li>
+        <li><b>Apr</b> · PROJECT — WHAT IT IS</li>
+        <li><b>Sep</b> · PROJECT — WHAT IT IS</li>
+      </ul>
+    </div>
+    <img class="art reveal" src="assets/art-2.png" alt="DESCRIBE THE IMAGE">
+  </div>
+</section>
+
+<section class="g4">
+  <div class="wrap solo reveal">
+    <div class="kicker">Things you built</div>
+    <h2>Your YEAR gallery</h2>
+    <div class="shots">
+      <figure><img src="assets/shot-1.png" alt=""><figcaption>THING · ONE DETAIL</figcaption></figure>
+      <figure><img src="assets/shot-2.png" alt=""><figcaption>THING · ONE DETAIL</figcaption></figure>
+      <figure><img src="assets/shot-3.png" alt=""><figcaption>THING · ONE DETAIL</figcaption></figure>
+      <figure><img src="assets/shot-4.png" alt=""><figcaption>THING · ONE DETAIL</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="g1">
+  <div class="wrap">
+    <img class="art reveal" src="assets/art-3.png" alt="DESCRIBE THE IMAGE">
+    <div class="reveal">
+      <div class="kicker">STAT TILES KICKER</div>
+      <h2>HEADLINE</h2>
+      <div class="stats">
+        <div class="stat"><b>0,000</b><span>LABEL</span></div>
+        <div class="stat"><b>0,000</b><span>LABEL</span></div>
+        <div class="stat"><b>0,000</b><span>LABEL</span></div>
+        <div class="stat"><b>0,000</b><span>LABEL</span></div>
+      </div>
+      <p class="sub">ONE SENTENCE. <span class="footnote">COVERAGE NOTE, e.g. "agent stats since April".</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="g2" data-track="track-1">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">In your own words</div>
+      <div class="big">000k</div>
+      <h2>IMPRESSIONS</h2>
+      <p class="sub">CONTEXT. Quotes are verbatim.</p>
+    </div>
+    <div class="quotes reveal">
+      <p>"VERBATIM QUOTE ONE."</p>
+      <p>"VERBATIM QUOTE TWO."</p>
+      <p>"VERBATIM QUOTE THREE."</p>
+    </div>
+  </div>
+</section>
+
+<section class="g4">
+  <div class="wrap solo reveal">
+    <div class="kicker">Highlight reel</div>
+    <h2>Your best moments on screen</h2>
+    <!-- object-position picks which part of the clip shows; the video renderer honours it. -->
+    <div class="reel">
+      <video src="clips/clip-1.mp4" autoplay muted loop playsinline style="object-position:50% 15%"></video>
+      <video src="clips/clip-2.mp4" autoplay muted loop playsinline></video>
+      <video src="clips/clip-3.mp4" autoplay muted loop playsinline></video>
+    </div>
+    <p class="sub">WHAT THE THREE CLIPS ARE.</p>
+  </div>
+</section>
+
+<section class="g5" data-track="track-2">
+  <div class="wrap solo reveal">
+    <div class="kicker">Off the keyboard</div>
+    <h2>PLACES &amp; PEOPLE</h2>
+    <div class="photos">
+      <figure><img src="photos/photo-1.jpg" alt=""><figcaption>WHERE · WHEN</figcaption></figure>
+      <figure><video src="clips/clip-4.mp4" autoplay muted loop playsinline></video><figcaption>WHERE · WHEN</figcaption></figure>
+      <figure><img src="photos/photo-2.jpg" alt=""><figcaption>WHERE · WHEN</figcaption></figure>
+    </div>
+    <p class="sub">ONE SENTENCE.</p>
+  </div>
+</section>
+
+<section class="g1" data-track="track-3">
+  <div class="wrap solo reveal">
+    <div class="kicker">Your YEAR in one line</div>
+    <h1>THE LINE<br>THAT SUMS<br>IT UP.</h1>
+    <p class="sub">NEXT YEAR: WHAT COMES NEXT. 🚀</p>
+  </div>
+</section>
+
+<button id="sound" class="big">▶ Play with sound</button>
+<div id="nowplaying"></div>
+<audio id="t-track-1" data-title="TRACK ONE TITLE" src="music/track-1.mp3" loop preload="auto"></audio>
+<audio id="t-track-2" data-title="TRACK TWO TITLE" src="music/track-2.mp3" loop preload="auto"></audio>
+<audio id="t-track-3" data-title="TRACK THREE TITLE" src="music/track-3.mp3" loop preload="auto"></audio>
+<script>
+  const audio = {};
+  document.querySelectorAll("audio[id^='t-']").forEach(a => { a.volume = 0; audio[a.id.slice(2)] = a; });
+  const firstTrack = Object.keys(audio)[0];
+  let current = null, soundOn = false, lastTrack = firstTrack;
+  function fade(a, to) { clearInterval(a._f); a._f = setInterval(() => {
+    const v = a.volume + (to > a.volume ? .05 : -.05);
+    if (Math.abs(to - a.volume) <= .05) { a.volume = to; clearInterval(a._f); if (to === 0) a.pause(); } else a.volume = Math.min(1, Math.max(0, v)); }, 60); }
+  function play(k) { if (!k || k === current || !audio[k]) return; if (current) fade(audio[current], 0);
+    current = k; if (soundOn) { audio[k].play(); fade(audio[k], .8); }
+    document.getElementById('nowplaying').textContent = soundOn ? '♪ ' + (audio[k].dataset.title || k) : ''; }
+  const btn = document.getElementById('sound');
+  if (!firstTrack) btn.hidden = true;
+  btn.onclick = () => { soundOn = !soundOn; btn.classList.remove('big');
+    btn.textContent = soundOn ? '🔊 Sound on' : '🔇 Sound off';
+    if (soundOn) { const k = current || lastTrack; current = null; play(k); }
+    else { for (const k in audio) fade(audio[k], 0); document.getElementById('nowplaying').textContent = ''; } };
+  const tracker = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return;
+    let el = e.target; while (el && !el.dataset.track) el = el.previousElementSibling;
+    lastTrack = el ? el.dataset.track : firstTrack; if (soundOn) play(lastTrack); else current = null; }), {threshold:.6});
+  document.querySelectorAll('section').forEach(s => tracker.observe(s));
+  if (location.search.includes('video')) document.documentElement.classList.add('video-mode');
+  function fitSlides() {
+    document.querySelectorAll('section').forEach(section => {
+      const wrap = section.querySelector('.wrap');
+      const style = getComputedStyle(section);
+      const available = section.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      wrap.style.scale = Math.min(1, available / wrap.offsetHeight);
+    });
+  }
+  fitSlides();
+  addEventListener('resize', fitSlides);
+  addEventListener('load', fitSlides);
+  document.querySelectorAll('video').forEach(v => v.addEventListener('loadedmetadata', fitSlides));
+  document.querySelectorAll('img').forEach(i => i.addEventListener('load', fitSlides));
+  const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('in')), {threshold:.25});
+  document.querySelectorAll('section').forEach(s => io.observe(s));
+</script>
+</body>
+</html>
