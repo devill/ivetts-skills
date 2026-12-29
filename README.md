@@ -167,6 +167,41 @@ the page you are taking notes on. It takes one photo with the Mac's camera and r
 Requires macOS, `ffmpeg` and Node 22.18+. The first photo makes macOS ask for camera access
 for "Agent Camera".
 
+---
+
+## year-wrapped
+
+```
+/plugin install year-wrapped@ivetts-skills
+```
+
+Your year, Spotify Wrapped-style, built from your own data: commits, agent sessions, videos,
+posts, photos and clips, with your own music changing from slide to slide.
+
+Ask for *"my year in review"*, *"a wrapped for 2026"* or *"a recap video"*. The agent first asks
+**one** question: which sources it may read. It reads nothing you did not approve, and for each
+source it tells you how to export it (YouTube Studio, LinkedIn, Meta, Claude Code transcripts,
+git, photo folders).
+
+### What it produces
+
+- A scrolling page of full-screen slides: big numbers, monthly charts, galleries, quotes,
+  photo grids, video reels. Every slide fits every screen; a gate checks it.
+- A 1080×1350 MP4 for LinkedIn and Facebook, with the soundtrack, and an optional smaller copy.
+- `data/facts.md`: every number on a slide, with where it came from.
+- A privacy list before you post: other people's faces and names, client names, private numbers.
+
+![Cover art of a year-in-review page: a skier leaping over a mountain of code windows](docs/year-wrapped-cover.jpg)
+
+Numbers come only from your data, quotes are verbatim, and gaps are marked on the slide
+("agent stats since April"). Music must be yours or licensed: platforms mute copyrighted tracks.
+
+Requires Node 22.18+, `ffmpeg`, and Playwright with Chromium
+(`npm i -g playwright && npx playwright install chromium`). The agent checks these first and
+gives the install lines. Tested on macOS; Linux should work; Windows is untested. AI art is optional.
+
+Raw exports and stats go to `<out>-data/`, next to the page. Share only the page folder.
+
 ## Licence
 
 MIT — see [LICENCE.md](LICENCE.md).

@@ -92,6 +92,28 @@
         "name": "Ivett Ördög",
         "url": "https://github.com/devill"
       }
+    },
+    {
+      "name": "year-wrapped",
+      "displayName": "Year Wrapped",
+      "description": "Turns your own data — agent transcripts, git history, YouTube, LinkedIn, Facebook, photos and your own music — into a Spotify Wrapped-style year-in-review page and a 1080×1350 video. Asks first which sources it may read.",
+      "source": "./",
+      "skills": [
+        "./skills/year-wrapped"
+      ],
+      "strict": false,
+      "category": "creativity",
+      "tags": [
+        "year-in-review",
+        "wrapped",
+        "video",
+        "social-media",
+        "statistics"
+      ],
+      "author": {
+        "name": "Ivett Ördög",
+        "url": "https://github.com/devill"
+      }
     }
   ]
 }
