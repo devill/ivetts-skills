@@ -1,6 +1,7 @@
 ---
 name: build-project-review
 description: Builds a repo-local project-review skill that catches where a default code review would diverge from what a project's maintainers actually want, distilled from their review history, docs and enforced configs. Use when the user wants an automated first-pass review carrying a specific project's preferences before a human reads the diff.
+disable-model-invocation: true
 ---
 
 # Build a project-review skill
